@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
 const text = `Sunset in a Roller — 10ml inspired-by blend
@@ -19,5 +19,19 @@ const outputDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 if (!existsSync(outputDir)) {
   mkdirSync(outputDir, { recursive: true });
 }
-writeFileSync(join(outputDir, "entry.txt"), text, "utf8");
-console.log(`entry.txt written: ${text.length} chars`);
+const entryPath = join(outputDir, "entry.txt");
+writeFileSync(entryPath, text, "utf8");
+
+// Read-back verification: file must equal the entry text with a trailing
+// newline (text already ends with one) and stay within 800 chars.
+const expected = text.endsWith("\n") ? text : `${text}\n`;
+const readBack = readFileSync(entryPath, "utf8");
+if (readBack !== expected) {
+  throw new Error(
+    `entry.txt read-back mismatch: expected ${expected.length} chars, got ${readBack.length} chars`,
+  );
+}
+if (readBack.length > 800) {
+  throw new Error(`entry.txt length ${readBack.length} exceeds 800 chars`);
+}
+console.log(`entry.txt written and verified: ${readBack.length} chars`);
